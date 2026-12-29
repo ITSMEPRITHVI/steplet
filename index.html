@@ -754,6 +754,55 @@
     try { localStorage.setItem(STORE_KEY, JSON.stringify(problems)); } catch (e) {}
   }
 
+  // Example texts shown inside the form. A different one is picked each time.
+  const PLACEHOLDER_EXAMPLES = {
+    en: {
+      problem: [
+        "Example: I forget important tasks",
+        "Example: My phone hangs every day",
+        "Example: I can't sleep before exams",
+        "Example: My neighbours make too much noise at night",
+        "Example: I keep spending more than I earn",
+        "Example: I feel tired all the time"
+      ],
+      impact: [
+        "Example: I may miss bill payments and pay late fees.",
+        "Example: I may lose important data.",
+        "Example: I may do badly in my exam.",
+        "Example: I may not get enough rest for work tomorrow.",
+        "Example: I may run out of money before the month ends.",
+        "Example: I may fall sick if this continues."
+      ]
+    },
+    hi: {
+      problem: [
+        "जैसे: मैं ज़रूरी काम भूल जाता हूँ",
+        "जैसे: मेरा फ़ोन रोज़ हैंग होता है",
+        "जैसे: परीक्षा से पहले नींद नहीं आती",
+        "जैसे: पड़ोसी रात को बहुत शोर करते हैं",
+        "जैसे: कमाई से ज़्यादा खर्च हो जाता है",
+        "जैसे: मैं हमेशा थका हुआ रहता हूँ"
+      ],
+      impact: [
+        "जैसे: मैं बिल समय पर न भर पाऊँ और जुर्माना लगे।",
+        "जैसे: मेरा ज़रूरी डेटा खो सकता है।",
+        "जैसे: परीक्षा में अच्छे नंबर न आएँ।",
+        "जैसे: कल काम के लिए पर्याप्त नींद न मिले।",
+        "जैसे: महीना खत्म होने से पहले पैसे खत्म हो जाएँ।",
+        "जैसे: ये चलता रहा तो मैं बीमार पड़ सकता हूँ।"
+      ]
+    }
+  };
+
+  function rotatePlaceholders() {
+    const cur = lang();
+    const key = PLACEHOLDER_EXAMPLES[cur] ? cur : "en";
+    const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+    const sets = PLACEHOLDER_EXAMPLES[key];
+    document.getElementById("problemTitle").placeholder = pick(sets.problem);
+    document.getElementById("impact").placeholder = pick(sets.impact);
+  }
+
   function applyStaticText() {
     const map = {
       tagline: "tagline", totalLabel: "total", highLabel: "high", doneLabel: "done",
@@ -763,8 +812,7 @@
       premTitle: "premTitle", premBtn: "premBtn", footerA: "footerA", footerB: "footerB"
     };
     for (const id in map) document.getElementById(id).textContent = t(map[id]);
-    document.getElementById("impact").placeholder = t("impactPh");
-    document.getElementById("problemTitle").placeholder = t("problemPh");
+    rotatePlaceholders();
 
     document.querySelectorAll("#priority option").forEach(opt => {
       opt.textContent = t("priorityNames")[opt.value];
