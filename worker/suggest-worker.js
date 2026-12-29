@@ -1,6 +1,6 @@
 // Cloudflare Worker: takes a problem text and returns one AI suggestion.
-// The Anthropic key lives only here, as the secret ANTHROPIC_API_KEY.
-// Deploy: wrangler deploy  (then: wrangler secret put ANTHROPIC_API_KEY)
+// The Anthropic key lives only here, as the secret GEMINI_API_KEY.
+// Deploy: wrangler deploy  (then: wrangler secret put GEMINI_API_KEY)
 
 const ALLOWED_ORIGINS = ["https://singhhsharmaachaubeyy123.github.io"];
 
@@ -34,7 +34,7 @@ export default {
     const upstream = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: {
-        "x-api-key": env.ANTHROPIC_API_KEY,
+        "x-api-key": env.GEMINI_API_KEY,
         "anthropic-version": "2023-06-01",
         "content-type": "application/json",
       },
