@@ -952,7 +952,7 @@
 
   // Picks suggestions in the language the problem is written in (Hindi or English).
   // AI suggestions: set AI_SUGGEST_URL to your deployed Worker URL. Empty = off.
-  const AI_SUGGEST_URL = "";
+  const AI_SUGGEST_URL = "https://steplet-suggest.kairovchaubey.workers.dev";
   let aiCache = {};
   try { aiCache = JSON.parse(localStorage.getItem("stepletAiSug") || "{}"); } catch (e) { aiCache = {}; }
   const aiPending = {};
