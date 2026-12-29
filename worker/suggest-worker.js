@@ -1,8 +1,9 @@
-// Cloudflare Worker: takes a problem text and returns one AI suggestion.
-// The Anthropic key lives only here, as the secret GEMINI_API_KEY.
+// Cloudflare Worker: takes a problem text and returns one AI suggestion (Google Gemini).
+// The Gemini key lives only here, as the secret GEMINI_API_KEY.
 // Deploy: wrangler deploy  (then: wrangler secret put GEMINI_API_KEY)
 
 const ALLOWED_ORIGINS = ["https://singhhsharmaachaubeyy123.github.io"];
+const MODEL = "gemini-2.5-flash";
 
 function json(obj, status, headers) {
   return new Response(JSON.stringify(obj), {
@@ -31,32 +32,37 @@ export default {
     if (!text) return json({ error: "empty" }, 400, cors);
     const lang = body.lang === "hi" ? "Hindi (Devanagari script)" : "English";
 
-    const upstream = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: {
-        "x-api-key": env.GEMINI_API_KEY,
-        "anthropic-version": "2023-06-01",
-        "content-type": "application/json",
-      },
-      body: JSON.stringify({
-        model: "claude-haiku-5-5",
-        max_tokens: 200,
-        system:
-          "You are a practical coach inside a problem-solving app. The user describes a problem. " +
-          "Reply with ONE specific, practical suggestion in 2 to 3 short sentences that addresses their exact problem. " +
-          "No greetings, no generic advice such as 'stay positive'. " +
-          "Reply only in " + lang + ".",
-        messages: [{ role: "user", content: text }],
-      }),
-    });
+    const upstream = await fetch(
+      "https://generativelanguage.googleapis.com/v1beta/models/" + MODEL + ":generateContent",
+      {
+        method: "POST",
+        headers: {
+          "x-goog-api-key": env.GEMINI_API_KEY,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          systemInstruction: {
+            parts: [{
+              text:
+                "You are a practical coach inside a problem-solving app. The user describes a problem. " +
+                "Reply with ONE specific, practical suggestion in 2 to 3 short sentences that addresses their exact problem. " +
+                "No greetings, no generic advice such as 'stay positive'. " +
+                "Reply only in " + lang + ".",
+            }],
+          },
+          contents: [{ role: "user", parts: [{ text }] }],
+          generationConfig: { maxOutputTokens: 300 },
+        }),
+      }
+    );
 
     if (!upstream.ok) return json({ error: "upstream" }, 502, cors);
     const data = await upstream.json();
-    const suggestion = (data.content || [])
-      .filter((b) => b.type === "text")
-      .map((b) => b.text)
+    const suggestion = ((data.candidates || [])[0]?.content?.parts || [])
+      .map((p) => p.text || "")
       .join("")
       .trim();
+    if (!suggestion) return json({ error: "empty_reply" }, 502, cors);
     return json({ suggestion }, 200, cors);
   },
 };
