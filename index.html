@@ -976,10 +976,8 @@
     const raw = problemText(p);
     const key = /[ऀ-ॿ]/.test(raw) ? "hi" : "en";
     const text = raw.toLowerCase();
-    // Keyword rules are switched off: suggestions now come only from AI.
-    // (SUGGESTION_RULES is kept in the file so it can be turned back on.)
-    // const rule = SUGGESTION_RULES.find(r => r.re.test(text));
-    // if (rule) return [rule[key]];
+    const rule = SUGGESTION_RULES.find(r => r.re.test(text));
+    if (rule) return [rule[key]];
     if (aiCache[p.id]) return [aiCache[p.id]];
     return [];
   }
