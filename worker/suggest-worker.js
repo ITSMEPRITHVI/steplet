@@ -2,8 +2,8 @@
 // The Gemini key lives only here, as the secret GEMINI_API_KEY.
 // Deploy: wrangler deploy  (then: wrangler secret put GEMINI_API_KEY)
 
-const ALLOWED_ORIGINS = ["https://singhhsharmaachaubeyy123.github.io"];
-const MODEL = "gemini-2.5-flash";
+const ALLOWED_ORIGINS = ["https://itsmeprithvi.github.io"];
+const MODEL = "gemini-3.5-flash-lite";
 
 function json(obj, status, headers) {
   return new Response(JSON.stringify(obj), {
@@ -43,15 +43,17 @@ export default {
         body: JSON.stringify({
           systemInstruction: {
             parts: [{
-              text:
-                "You are a practical coach inside a problem-solving app. The user describes a problem. " +
+              text: body.mode === "impact"
+                ? "The user describes a problem. List 3 realistic things that could happen if it stays unsolved. " +
+                  "One short sentence per line, no numbering, no exaggeration. Reply only in " + lang + "."
+                : "You are a practical coach inside a problem-solving app. The user describes a problem. " +
                 "Reply with ONE specific, practical suggestion in 2 to 3 short sentences that addresses their exact problem. " +
                 "No greetings, no generic advice such as 'stay positive'. " +
                 "Reply only in " + lang + ".",
             }],
           },
           contents: [{ role: "user", parts: [{ text }] }],
-          generationConfig: { maxOutputTokens: 300 },
+          generationConfig: { maxOutputTokens: 1000 },
         }),
       }
     );
@@ -63,6 +65,6 @@ export default {
       .join("")
       .trim();
     if (!suggestion) return json({ error: "empty_reply" }, 502, cors);
-    return json({ suggestion }, 200, cors);
+    return json({ suggestion, mode: body.mode || "suggest" }, 200, cors);
   },
 };
