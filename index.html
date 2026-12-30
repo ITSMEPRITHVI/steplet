@@ -11,8 +11,8 @@
 <meta property="og:site_name" content="Steplet">
 <meta property="og:title" content="Steplet – बड़ी समस्या को छोटे कदमों में बाँटें">
 <meta property="og:description" content="हर समस्या के साथ सुझाव पाएँ, और एक-एक कदम करके उसे हल करें। Free · हिंदी और English">
-<meta property="og:url" content="https://singhhsharmaachaubeyy123.github.io/steplet/">
-<meta property="og:image" content="https://singhhsharmaachaubeyy123.github.io/steplet/og.png">
+<meta property="og:url" content="https://itsmeprithvi.github.io/steplet/">
+<meta property="og:image" content="https://itsmeprithvi.github.io/steplet/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -21,7 +21,7 @@
 <meta name="theme-color" content="#7c4dff">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-512.png">
-<meta name="twitter:image" content="https://singhhsharmaachaubeyy123.github.io/steplet/og.png">
+<meta name="twitter:image" content="https://itsmeprithvi.github.io/steplet/og.png">
 <meta name="claude:search" content="Steplet is a problem tracker for logging everyday problems with their possible impact and priority, plus practical step-by-step suggestions. Available in many languages.">
 <style>
   :root {
@@ -332,6 +332,10 @@
     <div class="field">
       <textarea id="impact" placeholder=""></textarea>
       <button type="button" class="mic" data-target="impact" aria-label="Voice input">🎤</button>
+    </div>
+    <div id="impactAi" style="margin-bottom:12px">
+      <button type="button" class="chip" id="impactAiBtn" onclick="impactExamples()"></button>
+      <div id="impactAiList" style="display:flex;flex-direction:column;gap:6px;margin-top:8px"></div>
     </div>
     <div class="grid-2">
       <div>
@@ -814,6 +818,8 @@
     };
     for (const id in map) document.getElementById(id).textContent = t(map[id]);
     rotatePlaceholders();
+    document.getElementById("impactAiBtn").textContent = aiText()[0];
+    document.getElementById("impactAiList").textContent = "";
 
     document.querySelectorAll("#priority option").forEach(opt => {
       opt.textContent = t("priorityNames")[opt.value];
@@ -856,6 +862,7 @@
     save();
     ["problemTitle", "description", "impact", "targetDate"].forEach(id => document.getElementById(id).value = "");
     document.getElementById("priority").value = "Medium";
+    document.getElementById("impactAiList").textContent = "";
     render();
   }
 
@@ -869,6 +876,51 @@
   try { aiCache = JSON.parse(localStorage.getItem("stepletAiSug") || "{}"); } catch (e) { aiCache = {}; }
   const aiPending = {};
   const aiFailed = {};
+
+  // Button label, loading, need-title, error
+  function aiText() {
+    return lang() === "hi"
+      ? ["✨ AI से उदाहरण लें", "सोच रहा है…", "पहले समस्या लिखिए।", "अभी उदाहरण नहीं मिले। थोड़ी देर बाद फिर कोशिश करें।"]
+      : ["✨ Get AI examples", "Thinking…", "Write the problem first.", "Couldn't get examples. Try again in a while."];
+  }
+
+  async function impactExamples() {
+    const val = id => document.getElementById(id).value.trim();
+    const text = [val("problemTitle"), val("description")].join(" ").trim();
+    if (!text) { notify(aiText()[2]); return; }
+    const btn = document.getElementById("impactAiBtn");
+    const list = document.getElementById("impactAiList");
+    btn.disabled = true;
+    btn.textContent = aiText()[1];
+    list.textContent = "";
+    try {
+      const res = await fetch(AI_SUGGEST_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text, lang: lang() === "hi" || /[\u0900-\u097F]/.test(text) ? "hi" : "en", mode: "impact" }),
+      });
+      const data = await res.json();
+      if (!res.ok || data.mode !== "impact") throw new Error("no examples");
+      data.suggestion.split("\n").map(s => s.replace(/^[\s*\-\d.)]+/, "").trim()).filter(Boolean).slice(0, 3).forEach(s => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "chip";
+        b.style.textAlign = "start";
+        b.textContent = "+ " + s;
+        b.onclick = () => {
+          const box = document.getElementById("impact");
+          box.value = (box.value ? box.value + " " : "") + s;
+          b.remove();
+        };
+        list.appendChild(b);
+      });
+    } catch (e) {
+      notify(aiText()[3]);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = aiText()[0];
+    }
+  }
 
   function problemText(p) { return [p.title, p.description, p.impact].join(" "); }
 
